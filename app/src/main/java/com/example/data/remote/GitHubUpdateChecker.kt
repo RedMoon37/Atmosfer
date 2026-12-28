@@ -16,6 +16,12 @@ data class AppReleaseUpdate(
   val notes: String = "",
 )
 
+sealed interface ReleaseCheckResult {
+  data class UpdateAvailable(val update: AppReleaseUpdate) : ReleaseCheckResult
+  data class UpToDate(val tagName: String) : ReleaseCheckResult
+  data object Unavailable : ReleaseCheckResult
+}
+
 /**
  * Checks GitHub Releases for RedMoon37/Atmosfer over HTTPS with User-Agent: AtmosferApp
  * and extracts both the release page URL and the first HTTPS .apk asset download URL.
@@ -32,11 +38,11 @@ object GitHubUpdateChecker {
       .build()
   }
 
-  suspend fun checkForUpdate(
+  suspend fun fetchLatestRelease(
     endpointUrl: String = DEFAULT_RELEASE_URL,
     currentVersionName: String = BuildConfig.VERSION_NAME,
-  ): AppReleaseUpdate? = withContext(Dispatchers.IO) {
-    if (!endpointUrl.startsWith("https://")) return@withContext null
+  ): ReleaseCheckResult = withContext(Dispatchers.IO) {
+    if (!endpointUrl.startsWith("https://")) return@withContext ReleaseCheckResult.Unavailable
     runCatching {
       val request = Request.Builder()
         .url(endpointUrl)
@@ -44,30 +50,38 @@ object GitHubUpdateChecker {
         .header("Accept", "application/vnd.github+json")
         .build()
       client.newCall(request).execute().use { response ->
-        if (!response.isSuccessful) return@use null
+        if (!response.isSuccessful) return@use ReleaseCheckResult.Unavailable
         val contentType = response.header("Content-Type").orEmpty()
-        if (contentType.contains("text/html", ignoreCase = true)) return@use null
-        val raw = response.body?.string() ?: return@use null
-        if (raw.length > 262_144) return@use null
-        parseReleaseJson(raw, currentVersionName, fallbackPageUrl = endpointUrl)
+        if (contentType.contains("text/html", ignoreCase = true)) {
+          return@use ReleaseCheckResult.Unavailable
+        }
+        val raw = response.body?.string() ?: return@use ReleaseCheckResult.Unavailable
+        if (raw.length > 262_144) return@use ReleaseCheckResult.Unavailable
+        evaluateReleaseJson(raw, currentVersionName, fallbackPageUrl = endpointUrl)
       }
-    }.getOrNull()
+    }.getOrDefault(ReleaseCheckResult.Unavailable)
   }
 
-  fun parseReleaseJson(
+  suspend fun checkForUpdate(
+    endpointUrl: String = DEFAULT_RELEASE_URL,
+    currentVersionName: String = BuildConfig.VERSION_NAME,
+  ): AppReleaseUpdate? =
+    (fetchLatestRelease(endpointUrl, currentVersionName) as? ReleaseCheckResult.UpdateAvailable)?.update
+
+  fun evaluateReleaseJson(
     rawJson: String,
     currentVersionName: String,
     fallbackPageUrl: String = DEFAULT_RELEASE_URL,
-  ): AppReleaseUpdate? {
+  ): ReleaseCheckResult {
     val trimmed = rawJson.trimStart()
-    if (!trimmed.startsWith("{")) return null
+    if (!trimmed.startsWith("{")) return ReleaseCheckResult.Unavailable
     return runCatching {
       val obj = JSONObject(trimmed)
       val tag = obj.optString("tag_name").trim()
-      if (tag.isEmpty()) return@runCatching null
+      if (tag.isEmpty()) return@runCatching ReleaseCheckResult.Unavailable
 
       if (normalizeVersion(tag).equals(normalizeVersion(currentVersionName), ignoreCase = true)) {
-        return@runCatching null
+        return@runCatching ReleaseCheckResult.UpToDate(tag)
       }
 
       val htmlUrl = obj.optString("html_url").trim()
@@ -96,15 +110,24 @@ object GitHubUpdateChecker {
       }
 
       val notes = obj.optString("body").trim().take(240)
-      AppReleaseUpdate(
-        tagName = tag,
-        releasePageUrl = targetUrl,
-        apkDownloadUrl = apkUrl,
-        apkFileName = apkName,
-        notes = notes,
+      ReleaseCheckResult.UpdateAvailable(
+        AppReleaseUpdate(
+          tagName = tag,
+          releasePageUrl = targetUrl,
+          apkDownloadUrl = apkUrl,
+          apkFileName = apkName,
+          notes = notes,
+        ),
       )
-    }.getOrNull()
+    }.getOrDefault(ReleaseCheckResult.Unavailable)
   }
+
+  fun parseReleaseJson(
+    rawJson: String,
+    currentVersionName: String,
+    fallbackPageUrl: String = DEFAULT_RELEASE_URL,
+  ): AppReleaseUpdate? =
+    (evaluateReleaseJson(rawJson, currentVersionName, fallbackPageUrl) as? ReleaseCheckResult.UpdateAvailable)?.update
 
   fun sanitizeTagForFileName(tagName: String): String =
     tagName.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(40).ifBlank { "latest" }

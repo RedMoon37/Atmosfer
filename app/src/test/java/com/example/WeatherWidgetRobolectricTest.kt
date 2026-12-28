@@ -2011,13 +2011,37 @@ class WeatherWidgetRobolectricTest {
       com.example.data.remote.GitHubUpdateChecker.sanitizeTagForFileName("v30.0/../bad"),
     )
 
-    // 5. HTML homepage response returns null gracefully
+    // 5. evaluateReleaseJson distinguishes UpToDate vs Unavailable accurately
+    val upToDate = com.example.data.remote.GitHubUpdateChecker.evaluateReleaseJson(
+      rawJson = """{"tag_name":"v29.0","html_url":"https://github.com/RedMoon37/Atmosfer/releases/tag/v29.0"}""",
+      currentVersionName = "29.0",
+    )
+    assertTrue(upToDate is com.example.data.remote.ReleaseCheckResult.UpToDate)
     assertEquals(
-      null,
-      com.example.data.remote.GitHubUpdateChecker.parseReleaseJson(
+      com.example.data.remote.ReleaseCheckResult.Unavailable,
+      com.example.data.remote.GitHubUpdateChecker.evaluateReleaseJson(
         rawJson = "<!DOCTYPE html><html><body>GitHub</body></html>",
         currentVersionName = "29.0",
       ),
     )
+
+    // 6. Fixed APK name & cleanup removes atmosfer_update.apk and legacy versioned APKs
+    assertEquals("atmosfer_update.apk", com.example.updater.AppUpdateManager.UPDATE_APK_FILE_NAME)
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val dir = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)!!
+    dir.mkdirs()
+    val fixedApk = java.io.File(dir, com.example.updater.AppUpdateManager.UPDATE_APK_FILE_NAME)
+    val legacyApk = java.io.File(dir, "atmosfer-update-v28.0.apk")
+    val unrelatedFile = java.io.File(dir, "notes.txt")
+    fixedApk.writeText("fake-apk")
+    legacyApk.writeText("old-apk")
+    unrelatedFile.writeText("keep-me")
+
+    val deleted = com.example.updater.AppUpdateManager.cleanupDownloadedApks(context)
+    assertEquals(2, deleted)
+    assertTrue(!fixedApk.exists())
+    assertTrue(!legacyApk.exists())
+    assertTrue(unrelatedFile.exists())
+    unrelatedFile.delete()
   }
 }
