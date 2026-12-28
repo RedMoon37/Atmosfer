@@ -62,6 +62,7 @@ import com.example.ui.screens.OnboardingDialog
 import com.example.ui.screens.WeatherHomeScreen
 import com.example.ui.screens.WidgetStudioScreen
 import com.example.ui.theme.AtmosferTheme
+import com.example.updater.AppUpdateManager
 import com.example.wallpaper.AtmosferLiveWallpaperService
 import com.example.wallpaper.CustomWallpaperStorage
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +97,10 @@ private fun AtmosferApp(viewModel: WeatherViewModel = viewModel()) {
   DisposableEffect(lifecycleOwner, viewModel) {
     val observer = LifecycleEventObserver { _, event ->
       when (event) {
-        Lifecycle.Event.ON_RESUME -> viewModel.onAppForegroundChanged(true)
+        Lifecycle.Event.ON_RESUME -> {
+          viewModel.onAppForegroundChanged(true)
+          AppUpdateManager.resumePendingInstallIfPermitted(context)
+        }
         Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> viewModel.onAppForegroundChanged(false)
         else -> Unit
       }

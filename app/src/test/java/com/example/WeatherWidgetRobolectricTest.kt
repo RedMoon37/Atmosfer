@@ -1951,4 +1951,73 @@ class WeatherWidgetRobolectricTest {
     assertNotNull(renderer.debugAction(2))
     bmp.recycle()
   }
+
+  @Test
+  fun `github update checker compares tag_name safely and extracts apk asset`() {
+    assertEquals(
+      "https://api.github.com/repos/RedMoon37/Atmosfer/releases/latest",
+      com.example.data.remote.GitHubUpdateChecker.DEFAULT_RELEASE_URL,
+    )
+
+    // 1. Different tag_name returns update with HTTPS html_url and .apk browser_download_url
+    val update = com.example.data.remote.GitHubUpdateChecker.parseReleaseJson(
+      rawJson = """
+        {
+          "tag_name":"v30.0",
+          "html_url":"https://github.com/RedMoon37/Atmosfer/releases/tag/v30.0",
+          "body":"Performans iyileştirmeleri",
+          "assets":[
+            {"name":"checksums.txt","browser_download_url":"https://github.com/RedMoon37/Atmosfer/releases/download/v30.0/checksums.txt"},
+            {"name":"Atmosfer-v30.0.apk","browser_download_url":"https://github.com/RedMoon37/Atmosfer/releases/download/v30.0/Atmosfer-v30.0.apk"}
+          ]
+        }
+      """.trimIndent(),
+      currentVersionName = "29.0",
+    )
+    assertNotNull(update)
+    assertEquals("v30.0", update!!.tagName)
+    assertEquals("https://github.com/RedMoon37/Atmosfer/releases/tag/v30.0", update.releasePageUrl)
+    assertEquals("https://github.com/RedMoon37/Atmosfer/releases/download/v30.0/Atmosfer-v30.0.apk", update.apkDownloadUrl)
+    assertEquals("Atmosfer-v30.0.apk", update.apkFileName)
+    assertTrue(update.notes.contains("Performans"))
+
+    // 2. Matching tag_name (ignoring leading 'v') returns null
+    assertEquals(
+      null,
+      com.example.data.remote.GitHubUpdateChecker.parseReleaseJson(
+        rawJson = """{"tag_name":"v29.0","html_url":"https://github.com/RedMoon37/Atmosfer/releases/tag/v29.0"}""",
+        currentVersionName = "29.0",
+      ),
+    )
+
+    // 3. Insecure http:// .apk asset is rejected while release page safely falls back
+    val safeFallback = com.example.data.remote.GitHubUpdateChecker.parseReleaseJson(
+      rawJson = """
+        {
+          "tag_name":"31.0",
+          "html_url":"http://insecure.example/page",
+          "assets":[{"name":"bad.apk","browser_download_url":"http://insecure.example/update.apk"}]
+        }
+      """.trimIndent(),
+      currentVersionName = "29.0",
+      fallbackPageUrl = "https://github.com/RedMoon37/Atmosfer",
+    )
+    assertEquals("https://github.com/RedMoon37/Atmosfer", safeFallback?.releasePageUrl)
+    assertEquals(null, safeFallback?.apkDownloadUrl)
+
+    // 4. Tag filename sanitization strips path traversal characters
+    assertEquals(
+      "v30.0_.._bad",
+      com.example.data.remote.GitHubUpdateChecker.sanitizeTagForFileName("v30.0/../bad"),
+    )
+
+    // 5. HTML homepage response returns null gracefully
+    assertEquals(
+      null,
+      com.example.data.remote.GitHubUpdateChecker.parseReleaseJson(
+        rawJson = "<!DOCTYPE html><html><body>GitHub</body></html>",
+        currentVersionName = "29.0",
+      ),
+    )
+  }
 }

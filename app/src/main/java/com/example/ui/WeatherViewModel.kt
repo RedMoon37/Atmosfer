@@ -25,6 +25,7 @@ import com.example.data.model.WeatherProviderType
 import com.example.data.model.WindUnit
 import com.example.data.remote.NewsCache
 import com.example.data.repository.WeatherRepository
+import com.example.updater.AppUpdateManager
 import com.example.worker.WeatherSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -120,6 +121,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
           localAdminArea = selected?.adminArea,
         )
       }
+      AppUpdateManager.checkAndStartSilentUpdate(appContext)
     }
   }
 
