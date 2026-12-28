@@ -1,9 +1,12 @@
-name: Android APK Derleyici
+name: Android APK Derleyici ve Yayinlayici
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -19,6 +22,11 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
+    - name: Surum Numarasini Otomatik Guncelle
+      run: |
+        sed -i 's/versionName = ".*"/versionName = "v1.0.${{ github.run_number }}"/g' app/build.gradle.kts || true
+        sed -i 's/versionName ".*"/versionName "v1.0.${{ github.run_number }}"/g' app/build.gradle || true
+
     - name: Debug Keystore Olustur
       run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
@@ -28,8 +36,10 @@ jobs:
     - name: Debug APK Derle
       run: ./gradlew assembleDebug
 
-    - name: APK Dosyasini Yukle
-      uses: actions/upload-artifact@v7
+    - name: GitHub Release Olarak Yayinla
+      uses: softprops/action-gh-release@v2
       with:
-        name: uygulama-apk
-        path: app/build/outputs/apk/debug/app-debug.apk
+        tag_name: v1.0.${{ github.run_number }}
+        name: "Sürüm v1.0.${{ github.run_number }}"
+        files: app/build/outputs/apk/debug/app-debug.apk
+        make_latest: true
