@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Atmosfer</string>
+    <string name="nav_weather">Weather &amp; 3D</string>
+    <string name="nav_cities">Cities</string>
+    <string name="nav_wallpaper">Wallpaper</string>
+    <string name="action_play_3d_screen">Play 3D Screen</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_add_city">Add City</string>
+    <string name="search_city_hint">Search city or district…</string>
+    <string name="location_auto_title">Automatic Location Updates</string>
+    <string name="location_auto_subtitle">Automatically follows your nearest neighborhood and city</string>
+    <string name="error_network">Could not fetch weather data. Please check your connection.</string>
+    <string name="location_permission_needed">Location permission is required for automatic updates.</string>
+    <string name="location_permission_grant">Grant Location</string>
+    <string name="empty_cities_title">No cities added yet</string>
+    <string name="empty_cities_subtitle">Search and add a city above for forecasts and live wallpaper tracking.</string>
+    <string name="live_wallpaper_name">Atmosfer 3D Live Weather</string>
+    <string name="live_wallpaper_description">Plays realistic 3D weather animations on your home screen without blocking app icons.</string>
+</resources>

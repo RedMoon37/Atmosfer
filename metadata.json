@@ -1,0 +1,6 @@
+{
+  "name": "Atmosfer",
+  "description": "3D hava durumu animasyonları, şeffaflık ayarlı ana ekran widget'ı, konum tabanlı otomatik güncelleme ve haftalık tahmin uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

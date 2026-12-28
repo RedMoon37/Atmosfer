@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Atmosfer</string>
+    <string name="nav_weather">Hava &amp; 3D</string>
+    <string name="nav_cities">Şehirler</string>
+    <string name="nav_wallpaper">Duvar Kağıdı</string>
+    <string name="action_play_3d_screen">Ekranda 3D Oynat</string>
+    <string name="action_refresh">Yenile</string>
+    <string name="action_add_city">Şehir Ekle</string>
+    <string name="search_city_hint">Şehir veya ilçe ara (ör. İstanbul, Ankara, İzmir)…</string>
+    <string name="location_auto_title">Konum Tabanlı Otomatik Güncelleme</string>
+    <string name="location_auto_subtitle">Konumunuza göre en yakın şehri otomatik takip eder</string>
+    <string name="error_network">Hava durumu verisi alınamadı. İnternet bağlantınızı kontrol edin.</string>
+    <string name="location_permission_needed">Otomatik güncelleme için konum izni gerekli.</string>
+    <string name="location_permission_grant">Konum İzni Ver</string>
+    <string name="empty_cities_title">Henüz şehir eklenmedi</string>
+    <string name="empty_cities_subtitle">Haftalık tahmin ve canlı duvar kağıdı takibi için yukarıdan bir şehir arayıp ekleyin.</string>
+    <string name="live_wallpaper_name">Atmosfer 3D Canlı Hava</string>
+    <string name="live_wallpaper_description">Ana ekranınızda simgelere dokunmayı engellemeden gerçekçi 3D hava durumu animasyonu oynatır.</string>
+</resources>
