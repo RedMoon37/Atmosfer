@@ -11,13 +11,16 @@ jobs:
 
     steps:
     - name: Kodlari Cek
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Java 17 Kur
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v5
       with:
         distribution: 'temurin'
         java-version: '17'
+
+    - name: Debug Keystore Olustur
+      run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
     - name: Gradle Yetkisi Ver
       run: chmod +x gradlew
